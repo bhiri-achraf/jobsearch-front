@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { CandidateApi } from '../../core/api/api.service';
+import { CandidateApi, PublicApi } from '../../core/api/api.service';
 import { CvDocument } from '../../core/api/models';
 import { errorMessage } from '../../core/auth/api-error';
 import { IconComponent } from '../../shared/icon/icon.component';
-import { formatBytes, timeAgo } from '../../shared/format';
+import { formatBytes, saveBlob, timeAgo } from '../../shared/format';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { ToastService } from '../../shared/ui/toasts.component';
@@ -51,6 +51,9 @@ const MAX_BYTES = 10 * 1024 * 1024; // spring.servlet.multipart.max-file-size
                 </span>
                 <span class="truncate text-xs text-stone-500">{{ cv.originalName }} · {{ bytes(cv.sizeBytes) }} · {{ ago(cv.createdAt) }}</span>
               </div>
+              <button type="button" class="icon-btn" [attr.aria-label]="'Download ' + cv.label" (click)="download(cv)">
+                <app-icon name="download" class="size-4" />
+              </button>
               @if (!cv.isDefault) {
                 <button type="button" class="btn-ghost" (click)="makeDefault(cv)">Make default</button>
               }
@@ -122,6 +125,15 @@ export class CvsComponent {
     this.label.set('');
     this.uploadError.set(null);
     this.uploading.set(true);
+  }
+
+  private readonly files = inject(PublicApi);
+
+  protected download(cv: CvDocument): void {
+    this.files.download(cv.fileUrl).subscribe({
+      next: (blob) => saveBlob(blob, cv.originalName),
+      error: (err) => this.toasts.error(err),
+    });
   }
 
   protected pick(event: Event): void {

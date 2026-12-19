@@ -8,7 +8,10 @@ import { ShellLayoutComponent } from './layout/shell-layout.component';
 //   /auth/login, /auth/register/candidate|employer          guestGuard
 //   /jobs, /jobs/:id, /companies/:slug                         public
 //   /candidate/**  applications, saved, profile, cvs           roleGuard('CANDIDATE')
-//   /employer/**   jobs, jobs/new, jobs/:id/edit|applicants, company   roleGuard('EMPLOYER')
+//   /candidate/applications/:id, /candidate/attempts/:id, /candidate/interviews
+//   /employer/**   dashboard, jobs…, applications/:id, assessments…, interviews, company   roleGuard('EMPLOYER')
+//   /admin/**      overview, companies, users, catalog       roleGuard('ADMIN')
+//   /notifications                                           any logged-in user
 export const routes: Routes = [
   {
     path: 'auth',
@@ -65,6 +68,21 @@ export const routes: Routes = [
             loadComponent: () => import('./features/candidate/applications.component').then((m) => m.ApplicationsComponent),
           },
           {
+            path: 'applications/:id',
+            title: 'Application · Jobsearch',
+            loadComponent: () => import('./features/candidate/application-detail.component').then((m) => m.ApplicationDetailComponent),
+          },
+          {
+            path: 'attempts/:id',
+            title: 'Test · Jobsearch',
+            loadComponent: () => import('./features/candidate/attempt.component').then((m) => m.AttemptComponent),
+          },
+          {
+            path: 'interviews',
+            title: 'Interviews · Jobsearch',
+            loadComponent: () => import('./features/common/interviews.component').then((m) => m.InterviewsComponent),
+          },
+          {
             path: 'saved',
             title: 'Saved jobs · Jobsearch',
             loadComponent: () => import('./features/candidate/saved-jobs.component').then((m) => m.SavedJobsComponent),
@@ -107,12 +125,75 @@ export const routes: Routes = [
             loadComponent: () => import('./features/employer/applicants.component').then((m) => m.ApplicantsComponent),
           },
           {
+            path: 'dashboard',
+            title: 'Dashboard · Jobsearch',
+            loadComponent: () => import('./features/employer/dashboard.component').then((m) => m.DashboardComponent),
+          },
+          {
+            path: 'applications/:id',
+            title: 'Application · Jobsearch',
+            loadComponent: () => import('./features/employer/application-detail.component').then((m) => m.EmployerApplicationComponent),
+          },
+          {
+            path: 'assessments',
+            title: 'Tests · Jobsearch',
+            loadComponent: () => import('./features/employer/assessments.component').then((m) => m.AssessmentsComponent),
+          },
+          {
+            path: 'assessments/new',
+            title: 'New test · Jobsearch',
+            loadComponent: () => import('./features/employer/assessment-form.component').then((m) => m.AssessmentFormComponent),
+          },
+          {
+            path: 'assessments/:id',
+            title: 'Edit test · Jobsearch',
+            loadComponent: () => import('./features/employer/assessment-form.component').then((m) => m.AssessmentFormComponent),
+          },
+          {
+            path: 'interviews',
+            title: 'Interviews · Jobsearch',
+            loadComponent: () => import('./features/common/interviews.component').then((m) => m.InterviewsComponent),
+          },
+          {
             path: 'company',
             title: 'Company · Jobsearch',
             loadComponent: () => import('./features/employer/company.component').then((m) => m.CompanyComponent),
           },
-          { path: '', pathMatch: 'full', redirectTo: 'jobs' },
+          { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
         ],
+      },
+      {
+        path: 'admin',
+        canActivate: [roleGuard('ADMIN')],
+        children: [
+          {
+            path: 'overview',
+            title: 'Platform · Jobsearch',
+            loadComponent: () => import('./features/admin/overview.component').then((m) => m.AdminOverviewComponent),
+          },
+          {
+            path: 'companies',
+            title: 'Companies · Jobsearch',
+            loadComponent: () => import('./features/admin/companies.component').then((m) => m.AdminCompaniesComponent),
+          },
+          {
+            path: 'users',
+            title: 'Users · Jobsearch',
+            loadComponent: () => import('./features/admin/users.component').then((m) => m.AdminUsersComponent),
+          },
+          {
+            path: 'catalog',
+            title: 'Catalog · Jobsearch',
+            loadComponent: () => import('./features/admin/catalog.component').then((m) => m.AdminCatalogComponent),
+          },
+          { path: '', pathMatch: 'full', redirectTo: 'overview' },
+        ],
+      },
+      {
+        path: 'notifications',
+        title: 'Notifications · Jobsearch',
+        canActivate: [roleGuard('CANDIDATE', 'EMPLOYER', 'ADMIN')],
+        loadComponent: () => import('./features/common/notifications.component').then((m) => m.NotificationsComponent),
       },
       { path: '', pathMatch: 'full', redirectTo: 'jobs' },
     ],

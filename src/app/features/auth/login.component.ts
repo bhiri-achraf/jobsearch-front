@@ -3,11 +3,13 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/auth/api-error';
 import { AuthService, homeFor } from '../../core/auth/auth.service';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../core/auth/demo-account';
+import { IconComponent } from '../../shared/icon/icon.component';
 
 @Component({
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent],
   template: `
     <section class="flex flex-col gap-8">
       <div class="flex flex-col gap-2 text-center">
@@ -47,6 +49,17 @@ import { AuthService, homeFor } from '../../core/auth/auth.service';
         </button>
       </form>
 
+      <div class="flex flex-col gap-3 rounded-xl border border-dashed border-stone-300 p-4">
+        <p class="text-center text-xs font-medium tracking-wide text-stone-500 uppercase">Try the demo (read-only)</p>
+        <div class="grid grid-cols-3 gap-2">
+          @for (d of demos; track d.email) {
+            <button type="button" class="btn-secondary flex-col gap-1 py-3" [disabled]="loading()" (click)="demo(d.email)">
+              <app-icon [name]="d.icon" class="size-5 text-brand-700" /> {{ d.label }}
+            </button>
+          }
+        </div>
+      </div>
+
       <p class="text-center text-sm text-stone-500">
         No account yet?
         <a routerLink="/auth/register" class="link text-brand-700">Create one</a>
@@ -67,6 +80,13 @@ export class LoginComponent {
   });
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  protected readonly demos = DEMO_ACCOUNTS;
+
+  protected demo(email: string): void {
+    this.form.setValue({ email, password: DEMO_PASSWORD });
+    this.submit();
+  }
 
   protected invalid(name: 'email' | 'password'): boolean {
     const control = this.form.controls[name];

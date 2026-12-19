@@ -15,13 +15,14 @@ const ACCESS_TOKEN_KEY = 'jobsearch.access_token';
 const REFRESH_TOKEN_KEY = 'jobsearch.refresh_token';
 
 // where each role lands after login (and when it opens a page it can't use).
-// ADMIN has no screens yet: it lands on the public job list.
 export function homeFor(role: UserRole | null | undefined): string {
   switch (role) {
     case 'EMPLOYER':
       return '/employer';
     case 'CANDIDATE':
       return '/candidate';
+    case 'ADMIN':
+      return '/admin';
     default:
       return '/jobs';
   }
@@ -46,6 +47,8 @@ export class AuthService {
   readonly payload = computed(() => readPayload(this.token()));
   readonly role = computed(() => this.payload()?.role ?? null);
   readonly loggedIn = computed(() => this.payload() !== null);
+  // a demo account (its password is on the login page): the backend refuses its writes
+  readonly readOnly = computed(() => this.payload()?.demo === true);
 
   login(request: LoginRequest): Observable<TokenResponse> {
     return this.http

@@ -57,6 +57,9 @@ const STEPS: ApplicationStatus[] = ['SUBMITTED', 'SHORTLISTED', 'INTERVIEW', 'OF
                 </div>
                 <span class="badge" [class]="statuses[a.status].badge">{{ statuses[a.status].label }}</span>
               </div>
+              @if (a.status === 'ASSESSMENT') {
+                <a [routerLink]="['/candidate/applications', a.id]" class="alert-info text-sm font-medium">You have a test to take for this job →</a>
+              }
 
               <!-- progress -->
               @if (a.status !== 'REJECTED' && a.status !== 'WITHDRAWN') {
@@ -71,7 +74,7 @@ const STEPS: ApplicationStatus[] = ['SUBMITTED', 'SHORTLISTED', 'INTERVIEW', 'OF
               }
 
               <div class="flex flex-row items-center justify-between gap-3 border-t border-stone-100 pt-3 text-xs text-stone-500">
-                <span>Last update {{ date(a.updatedAt) }}</span>
+                <span>Last update {{ date(a.updatedAt) }} · <a [routerLink]="['/candidate/applications', a.id]" class="link text-brand-700">Details</a></span>
                 @if (withdrawable(a)) {
                   <button type="button" class="font-medium text-red-700 hover:underline" (click)="confirming.set(a)">Withdraw</button>
                 }

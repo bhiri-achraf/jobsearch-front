@@ -97,7 +97,10 @@ import { ToastService } from '../../shared/ui/toasts.component';
                     <span class="flex items-center gap-1"><app-icon name="clock" class="size-3.5" /> Applied {{ ago(a.appliedAt) }}</span>
                   </div>
                 </div>
-                <span class="badge" [class]="statuses[a.status].badge">{{ statuses[a.status].label }}</span>
+                <div class="flex flex-col items-end gap-2">
+                  <span class="badge" [class]="statuses[a.status].badge">{{ statuses[a.status].label }}</span>
+                  <a [routerLink]="['/employer/applications', a.id]" class="link text-xs text-brand-700">Open full page</a>
+                </div>
               </header>
 
               <div class="flex flex-col gap-6 p-5">
@@ -126,6 +129,10 @@ import { ToastService } from '../../shared/ui/toasts.component';
                   }
                 </section>
 
+                <a [routerLink]="['/employer/applications', a.id]" class="btn-secondary self-start">
+                  <app-icon name="layers" class="size-4" /> Test, interviews, profile and AI details
+                </a>
+
                 <!-- move to the next step -->
                 <section class="flex flex-col gap-3">
                   <h3 class="text-sm font-semibold text-stone-900">Status</h3>
@@ -133,8 +140,10 @@ import { ToastService } from '../../shared/ui/toasts.component';
                     <textarea rows="2" class="field-input" maxlength="1000" placeholder="Note for the history (optional)" [(ngModel)]="statusNote"></textarea>
                     <div class="flex flex-row flex-wrap gap-2">
                       @for (s of next(); track s) {
-                        <button type="button" [class]="s === 'REJECTED' ? 'btn-danger' : 'btn-dark'" [disabled]="moving()" (click)="move(a, s)">
-                          {{ s === 'REJECTED' ? 'Reject' : 'Move to ' + statuses[s].label.toLowerCase() }}
+                        <button type="button" [class]="s === 'REJECTED' ? 'btn-danger' : 'btn-dark'"
+                          [disabled]="moving() || (s === 'ASSESSMENT' && !job.value()?.assessmentId)"
+                          [title]="s === 'ASSESSMENT' && !job.value()?.assessmentId ? 'Attach a test to the job first' : ''" (click)="move(a, s)">
+                          {{ s === 'REJECTED' ? 'Reject' : s === 'ASSESSMENT' ? 'Send the test' : 'Move to ' + statuses[s].label.toLowerCase() }}
                         </button>
                       }
                     </div>

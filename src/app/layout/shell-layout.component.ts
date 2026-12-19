@@ -4,6 +4,7 @@ import { filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { IconComponent, IconName } from '../shared/icon/icon.component';
 import { initials } from '../shared/format';
+import { NotificationBellComponent } from '../shared/ui/notification-bell.component';
 
 interface NavItem {
   label: string;
@@ -15,7 +16,7 @@ interface NavItem {
 @Component({
   selector: 'app-shell-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, NotificationBellComponent],
   host: { '(document:click)': 'closeMenus($event)' },
   template: `
     <div class="flex min-h-dvh flex-col bg-stone-50">
@@ -23,6 +24,11 @@ interface NavItem {
         class="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-medium shadow focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >Skip to content</a>
 
+      @if (auth.readOnly()) {
+        <div class="bg-amber-100 px-4 py-1.5 text-center text-xs text-amber-900">
+          Demo account: look around freely, changes are turned off.
+        </div>
+      }
       <header class="sticky top-0 z-30 border-b border-stone-200 bg-white/85 backdrop-blur">
         <div class="mx-auto flex h-16 max-w-6xl flex-row items-center gap-2 px-4 sm:px-6">
           <a routerLink="/jobs" class="mr-4 flex flex-row items-center gap-2.5 rounded-lg focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none">
@@ -42,6 +48,7 @@ interface NavItem {
 
           <div class="ml-auto flex flex-row items-center gap-2">
             @if (auth.loggedIn()) {
+              <app-notification-bell />
               <div class="relative" data-menu>
                 <button type="button" class="flex cursor-pointer flex-row items-center gap-2 rounded-full p-1 pr-2 hover:bg-stone-100 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none"
                   [attr.aria-expanded]="userMenu()" aria-label="Account menu" (click)="userMenu.set(!userMenu())">
@@ -103,14 +110,25 @@ export class ShellLayoutComponent {
         return [
           jobs,
           { label: 'Applications', path: '/candidate/applications', icon: 'file-text' },
+          { label: 'Interviews', path: '/candidate/interviews', icon: 'video' },
           { label: 'Saved', path: '/candidate/saved', icon: 'heart' },
           { label: 'Profile', path: '/candidate/profile', icon: 'user' },
           { label: 'CVs', path: '/candidate/cvs', icon: 'file' },
         ];
       case 'EMPLOYER':
         return [
-          { label: 'My jobs', path: '/employer/jobs', icon: 'briefcase' },
+          { label: 'Dashboard', path: '/employer/dashboard', icon: 'grid' },
+          { label: 'Jobs', path: '/employer/jobs', icon: 'briefcase' },
+          { label: 'Tests', path: '/employer/assessments', icon: 'layers' },
+          { label: 'Interviews', path: '/employer/interviews', icon: 'video' },
           { label: 'Company', path: '/employer/company', icon: 'building' },
+        ];
+      case 'ADMIN':
+        return [
+          { label: 'Overview', path: '/admin/overview', icon: 'grid' },
+          { label: 'Companies', path: '/admin/companies', icon: 'building' },
+          { label: 'Users', path: '/admin/users', icon: 'customers' },
+          { label: 'Catalog', path: '/admin/catalog', icon: 'tag' },
           jobs,
         ];
       default:

@@ -2,7 +2,24 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  AdminCompany,
+  AdminStats,
+  AdminUser,
+  AppNotification,
   Application,
+  ApplicationDetail,
+  Assessment,
+  AssessmentRequest,
+  AssessmentSummary,
+  AttemptReview,
+  CandidateAttempt,
+  Category,
+  CompanyMember,
+  Dashboard,
+  EmployerApplicationDetail,
+  Interview,
+  InterviewRequest,
+  SkillUsage,
   ApplicationStatus,
   CandidateProfile,
   CandidateSkill,
@@ -49,6 +66,10 @@ export class PublicApi {
 
   job(id: number): Observable<PublicJob> {
     return this.http.get<PublicJob>(`/api/jobs/${id}`);
+  }
+
+  categories(): Observable<Category[]> {
+    return this.http.get<Category[]>('/api/categories');
   }
 
   company(slug: string): Observable<PublicCompany> {
@@ -119,6 +140,23 @@ export class CandidateApi {
   withdraw(id: number): Observable<Application> {
     return this.http.post<Application>(`/api/me/applications/${id}/withdraw`, null);
   }
+  application(id: number): Observable<ApplicationDetail> {
+    return this.http.get<ApplicationDetail>(`/api/me/applications/${id}`);
+  }
+
+  // the test
+  startAttempt(applicationId: number): Observable<CandidateAttempt> {
+    return this.http.post<CandidateAttempt>(`/api/me/applications/${applicationId}/attempt`, null);
+  }
+  attempt(id: number): Observable<CandidateAttempt> {
+    return this.http.get<CandidateAttempt>(`/api/me/attempts/${id}`);
+  }
+  saveAnswer(id: number, questionId: number, body: { optionIds?: number[]; textAnswer?: string | null }): Observable<void> {
+    return this.http.put<void>(`/api/me/attempts/${id}/answers/${questionId}`, body);
+  }
+  submitAttempt(id: number): Observable<CandidateAttempt> {
+    return this.http.post<CandidateAttempt>(`/api/me/attempts/${id}/submit`, null);
+  }
 
   savedJobs(page: number, size = 20): Observable<PageResponse<PublicJobSummary>> {
     return this.http.get<PageResponse<PublicJobSummary>>('/api/me/saved-jobs', { params: params({ page, size }) });
@@ -186,5 +224,118 @@ export class EmployerApi {
   }
   addNote(id: number, body: string): Observable<Note> {
     return this.http.post<Note>(`/api/me/applications/${id}/notes`, { body });
+  }
+}
+
+// both roles
+@Injectable({ providedIn: 'root' })
+export class MeApi {
+  private readonly http = inject(HttpClient);
+
+  notifications(page: number, size = 20): Observable<PageResponse<AppNotification>> {
+    return this.http.get<PageResponse<AppNotification>>('/api/me/notifications', { params: params({ page, size }) });
+  }
+  unreadCount(): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>('/api/me/notifications/unread-count');
+  }
+  markRead(id: number): Observable<AppNotification> {
+    return this.http.post<AppNotification>(`/api/me/notifications/${id}/read`, null);
+  }
+  markAllRead(): Observable<{ updated: number }> {
+    return this.http.post<{ updated: number }>('/api/me/notifications/read-all', null);
+  }
+  interviews(): Observable<Interview[]> {
+    return this.http.get<Interview[]>('/api/me/interviews');
+  }
+}
+
+// the employer's tests, interviews, dashboard and application page
+@Injectable({ providedIn: 'root' })
+export class HiringApi {
+  private readonly http = inject(HttpClient);
+
+  dashboard(): Observable<Dashboard> {
+    return this.http.get<Dashboard>('/api/me/dashboard');
+  }
+  members(): Observable<CompanyMember[]> {
+    return this.http.get<CompanyMember[]>('/api/me/company/members');
+  }
+  application(id: number): Observable<EmployerApplicationDetail> {
+    return this.http.get<EmployerApplicationDetail>(`/api/applications/${id}`);
+  }
+
+  assessments(): Observable<AssessmentSummary[]> {
+    return this.http.get<AssessmentSummary[]>('/api/assessments');
+  }
+  assessment(id: number): Observable<Assessment> {
+    return this.http.get<Assessment>(`/api/assessments/${id}`);
+  }
+  createAssessment(body: AssessmentRequest): Observable<Assessment> {
+    return this.http.post<Assessment>('/api/assessments', body);
+  }
+  updateAssessment(id: number, body: AssessmentRequest): Observable<Assessment> {
+    return this.http.put<Assessment>(`/api/assessments/${id}`, body);
+  }
+  duplicateAssessment(id: number): Observable<Assessment> {
+    return this.http.post<Assessment>(`/api/assessments/${id}/duplicate`, null);
+  }
+  archiveAssessment(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/assessments/${id}`);
+  }
+
+  review(attemptId: number): Observable<AttemptReview> {
+    return this.http.get<AttemptReview>(`/api/attempts/${attemptId}`);
+  }
+  grade(attemptId: number, questionId: number, points: number): Observable<AttemptReview> {
+    return this.http.put<AttemptReview>(`/api/attempts/${attemptId}/answers/${questionId}/grade`, { points });
+  }
+
+  schedule(applicationId: number, body: InterviewRequest): Observable<Interview> {
+    return this.http.post<Interview>(`/api/applications/${applicationId}/interviews`, body);
+  }
+  cancelInterview(id: number): Observable<Interview> {
+    return this.http.post<Interview>(`/api/interviews/${id}/cancel`, null);
+  }
+  completeInterview(id: number, feedback: string | null, rating: number | null): Observable<Interview> {
+    return this.http.post<Interview>(`/api/interviews/${id}/complete`, { feedback, rating });
+  }
+  noShow(id: number): Observable<Interview> {
+    return this.http.post<Interview>(`/api/interviews/${id}/no-show`, null);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class AdminApi {
+  private readonly http = inject(HttpClient);
+
+  stats(): Observable<AdminStats> {
+    return this.http.get<AdminStats>('/api/admin/stats');
+  }
+  users(q: string, role: string, page: number, size = 20): Observable<PageResponse<AdminUser>> {
+    return this.http.get<PageResponse<AdminUser>>('/api/admin/users', { params: params({ q, role, page, size }) });
+  }
+  setBlocked(id: number, blocked: boolean): Observable<void> {
+    return this.http.post<void>(`/api/admin/users/${id}/${blocked ? 'block' : 'unblock'}`, null);
+  }
+  companies(verified: boolean | null, q: string, page: number, size = 20): Observable<PageResponse<AdminCompany>> {
+    return this.http.get<PageResponse<AdminCompany>>('/api/admin/companies', { params: params({ verified, q, page, size }) });
+  }
+  setVerified(id: number, verified: boolean): Observable<void> {
+    return this.http.post<void>(`/api/admin/companies/${id}/${verified ? 'verify' : 'unverify'}`, null);
+  }
+  createCategory(name: string): Observable<Category> {
+    return this.http.post<Category>('/api/admin/categories', { name });
+  }
+  renameCategory(id: number, name: string): Observable<Category> {
+    return this.http.put<Category>(`/api/admin/categories/${id}`, { name });
+  }
+  deleteCategory(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/categories/${id}`);
+  }
+  skills(): Observable<SkillUsage[]> {
+    return this.http.get<SkillUsage[]>('/api/admin/skills');
+  }
+  mergeSkills(fromId: number, intoId: number): Observable<void> {
+    return this.http.post<void>('/api/admin/skills/merge', { fromId, intoId });
   }
 }

@@ -69,6 +69,16 @@ import { PagerComponent } from '../../shared/ui/pager.component';
           </div>
 
           <div class="flex flex-col gap-1.5">
+            <label for="category" class="field-label">Category</label>
+            <select id="category" class="filter-select" [ngModel]="categoryId() ?? ''" (ngModelChange)="set({ categoryId: $event })">
+              <option value="">All</option>
+              @for (c of (categories.hasValue() ? categories.value() : []); track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
             <label for="level" class="field-label">Experience</label>
             <select id="level" class="filter-select" [ngModel]="level() ?? ''" (ngModelChange)="set({ level: $event })">
               <option value="">Any</option>
@@ -141,6 +151,7 @@ export class JobSearchComponent {
   readonly contractType = input<ContractType>();
   readonly level = input<ExperienceLevel>();
   readonly salaryMin = input<string>();
+  readonly categoryId = input<string>();
   readonly sort = input<string>();
   readonly page = input<string>();
 
@@ -151,6 +162,7 @@ export class JobSearchComponent {
   protected readonly modes = [{ key: undefined, value: 'Any' }, ...entries(WORK_MODES)];
   protected readonly contracts = entries(CONTRACT_TYPES);
   protected readonly levels = entries(LEVELS);
+  protected readonly categories = rxResource({ stream: () => this.api.categories() });
 
   protected readonly jobs = rxResource({
     params: () => ({
@@ -159,6 +171,7 @@ export class JobSearchComponent {
         workMode: this.workMode(),
         contractType: this.contractType(),
         level: this.level(),
+        categoryId: this.categoryId() ? Number(this.categoryId()) : null,
         salaryMin: this.salaryMin() ? Number(this.salaryMin()) : null,
       },
       page: Number(this.page() ?? 0),
@@ -169,7 +182,7 @@ export class JobSearchComponent {
 
   protected readonly error = computed(() => errorMessage(this.jobs.error()));
   protected readonly hasFilters = computed(
-    () => !!(this.q() || this.workMode() || this.contractType() || this.level() || this.salaryMin()),
+    () => !!(this.q() || this.workMode() || this.contractType() || this.level() || this.salaryMin() || this.categoryId()),
   );
 
   constructor() {

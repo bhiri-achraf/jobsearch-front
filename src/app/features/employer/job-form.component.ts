@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { EmployerApi } from '../../core/api/api.service';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { EmployerApi, HiringApi, PublicApi } from '../../core/api/api.service';
 import { CONTRACT_TYPES, LEVELS, WORK_MODES, entries } from '../../core/api/labels';
 import { ContractType, ExperienceLevel, Job, JobRequest, WorkMode } from '../../core/api/models';
 import { errorMessage, fieldErrors } from '../../core/auth/api-error';
@@ -108,6 +109,22 @@ import { ToastService } from '../../shared/ui/toasts.component';
                 </select>
               </div>
               <div class="flex flex-col gap-1.5">
+                <label for="category" class="field-label">Category</label>
+                <select id="category" formControlName="categoryId" class="field-input">
+                  <option [ngValue]="null">None</option>
+                  @for (c of (categories.hasValue() ? categories.value() : []); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+                </select>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="assessment" class="field-label">Test <span class="font-normal text-stone-400">(optional)</span></label>
+                <select id="assessment" formControlName="assessmentId" class="field-input">
+                  <option [ngValue]="null">No test</option>
+                  @for (a of (assessments.hasValue() ? assessments.value() : []); track a.id) { <option [ngValue]="a.id">{{ a.title }} · {{ a.durationMinutes }} min</option> }
+                  @if (archivedTest(); as t) { <option [ngValue]="t.id">{{ t.title }} (archived)</option> }
+                </select>
+                <p class="field-hint">Sent when you move an applicant to “Assessment”. <a routerLink="/employer/assessments/new" class="link">Build one</a></p>
+              </div>
+              <div class="flex flex-col gap-1.5">
                 <label for="closesAt" class="field-label">Apply before <span class="font-normal text-stone-400">(optional)</span></label>
                 <input id="closesAt" type="date" formControlName="closesAt" class="field-input" [min]="tomorrow" [attr.aria-invalid]="!!errors()['closesAt']" />
                 @if (errors()['closesAt']) { <p class="field-error">{{ errors()['closesAt'] }}</p> }
@@ -162,12 +179,24 @@ export class JobFormComponent implements OnInit {
     salaryMax: [null as number | null],
     currency: ['TND'],
     closesAt: [''],
+    categoryId: [null as number | null],
+    assessmentId: [null as number | null],
+  });
+
+  private readonly publicApi = inject(PublicApi);
+  private readonly hiring = inject(HiringApi);
+  protected readonly categories = rxResource({ stream: () => this.publicApi.categories() });
+  protected readonly assessments = rxResource({ stream: () => this.hiring.assessments() });
+  // the job's test may be archived since: still shown so saving keeps it
+  private readonly currentTest = signal<{ id: number; title: string } | null>(null);
+  protected readonly archivedTest = computed(() => {
+    const t = this.currentTest();
+    return t && !((this.assessments.hasValue() ? this.assessments.value() : [])).some((a) => a.id === t.id) ? t : null;
   });
 
   protected readonly skills = signal<{ name: string; required: boolean }[]>([]);
   protected readonly newSkill = signal('');
   protected readonly status = signal<Job['status'] | null>(null);
-  private categoryId: number | null = null; // kept as it is: no category picker yet
 
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
@@ -206,10 +235,12 @@ export class JobFormComponent implements OnInit {
           salaryMax: job.salaryMax,
           currency: job.currency ?? '',
           closesAt: job.closesAt ? job.closesAt.slice(0, 10) : '',
+          categoryId: job.categoryId,
+          assessmentId: job.assessmentId,
         });
+        this.currentTest.set(job.assessmentId ? { id: job.assessmentId, title: job.assessmentTitle ?? 'Test' } : null);
         this.skills.set(job.skills.map((s) => ({ name: s.name, required: s.required })));
         this.status.set(job.status);
-        this.categoryId = job.categoryId;
         this.loading.set(false);
       },
       error: (err) => {
@@ -258,7 +289,8 @@ export class JobFormComponent implements OnInit {
     const body: JobRequest = {
       title: v.title.trim(),
       description: v.description.trim(),
-      categoryId: this.categoryId,
+      categoryId: v.categoryId,
+      assessmentId: v.assessmentId,
       location: v.location.trim() || null,
       workMode: v.workMode,
       contractType: v.contractType,

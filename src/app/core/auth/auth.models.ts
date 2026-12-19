@@ -40,6 +40,7 @@ export interface UserResponse {
 export interface TokenPayload {
   sub: string; // the user id
   role: UserRole;
+  demo?: boolean; // a public demo account: the backend refuses its writes
   iat: number;
   exp: number;
 }

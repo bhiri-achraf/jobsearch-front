@@ -63,6 +63,7 @@ export interface JobSearchFilter {
   workMode?: WorkMode | '';
   contractType?: ContractType | '';
   level?: ExperienceLevel | '';
+  categoryId?: number | null;
   salaryMin?: number | null;
 }
 
@@ -83,6 +84,8 @@ export interface Job {
   status: JobStatus;
   publishedAt: string | null;
   closesAt: string | null;
+  assessmentId: number | null;
+  assessmentTitle: string | null;
   createdAt: string;
   updatedAt: string;
   skills: JobSkill[];
@@ -112,6 +115,7 @@ export interface JobRequest {
   salaryMax: number | null;
   currency: string | null;
   closesAt: string | null;
+  assessmentId: number | null;
   skills: { name: string; required: boolean }[];
 }
 
@@ -241,5 +245,318 @@ export interface CvDocument {
   contentType: string;
   sizeBytes: number;
   isDefault: boolean;
+  fileUrl: string;
   createdAt: string;
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+// ── notifications ──────────────────────────────────────
+export type NotificationType =
+  | 'APPLICATION_RECEIVED'
+  | 'APPLICATION_STATUS_CHANGED'
+  | 'ASSESSMENT_ASSIGNED'
+  | 'ASSESSMENT_SUBMITTED'
+  | 'INTERVIEW_SCHEDULED'
+  | 'INTERVIEW_CANCELLED';
+
+export interface AppNotification {
+  id: number;
+  type: NotificationType;
+  title: string;
+  link: string | null;
+  read: boolean;
+  createdAt: string;
+}
+
+// ── assessments ────────────────────────────────────────
+export type QuestionType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'TEXT' | 'CODING';
+export type AttemptStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED' | 'EXPIRED';
+
+export interface AssessmentSummary {
+  id: number;
+  title: string;
+  durationMinutes: number;
+  passPercent: number;
+  questionCount: number;
+  maxScore: number;
+  attemptCount: number;
+  createdAt: string;
+}
+
+export interface AssessmentOption {
+  id: number;
+  position: number;
+  label: string;
+  correct: boolean;
+}
+
+export interface AssessmentQuestion {
+  id: number;
+  position: number;
+  type: QuestionType;
+  prompt: string;
+  points: number;
+  codeLanguage: string | null;
+  starterCode: string | null;
+  options: AssessmentOption[];
+}
+
+export interface Assessment {
+  id: number;
+  title: string;
+  instructions: string | null;
+  durationMinutes: number;
+  passPercent: number;
+  archived: boolean;
+  maxScore: number;
+  attemptCount: number;
+  createdAt: string;
+  questions: AssessmentQuestion[];
+}
+
+export interface AssessmentRequest {
+  title: string;
+  instructions: string | null;
+  durationMinutes: number;
+  passPercent: number;
+  questions: {
+    type: QuestionType;
+    prompt: string;
+    points: number;
+    codeLanguage: string | null;
+    starterCode: string | null;
+    options: { label: string; correct: boolean }[];
+  }[];
+}
+
+// the candidate's view: no `correct` anywhere
+export interface CandidateAttempt {
+  id: number;
+  applicationId: number;
+  title: string;
+  instructions: string | null;
+  status: AttemptStatus;
+  startedAt: string;
+  deadlineAt: string;
+  submittedAt: string | null;
+  serverNow: string;
+  maxScore: number;
+  totalScore: number | null;
+  passed: boolean | null;
+  questions: {
+    id: number;
+    position: number;
+    type: QuestionType;
+    prompt: string;
+    points: number;
+    codeLanguage: string | null;
+    starterCode: string | null;
+    options: { id: number; label: string }[];
+    selectedOptionIds: number[];
+    textAnswer: string | null;
+  }[];
+}
+
+export interface AttemptReview {
+  id: number;
+  applicationId: number;
+  title: string;
+  status: AttemptStatus;
+  startedAt: string;
+  deadlineAt: string;
+  submittedAt: string | null;
+  maxScore: number;
+  autoScore: number | null;
+  manualScore: number | null;
+  totalScore: number | null;
+  passPercent: number;
+  passed: boolean | null;
+  gradedByEmail: string | null;
+  gradedAt: string | null;
+  answers: {
+    questionId: number;
+    position: number;
+    type: QuestionType;
+    prompt: string;
+    points: number;
+    options: { id: number; label: string; correct: boolean; selected: boolean }[];
+    textAnswer: string | null;
+    pointsAwarded: number | null;
+    needsGrading: boolean;
+  }[];
+}
+
+export interface AttemptSummary {
+  assessmentId: number;
+  title: string;
+  durationMinutes: number;
+  questionCount: number;
+  attemptId: number | null;
+  status: AttemptStatus | null;
+  deadlineAt: string | null;
+  submittedAt: string | null;
+  totalScore: number | null;
+  maxScore: number;
+  passed: boolean | null;
+}
+
+// ── interviews ─────────────────────────────────────────
+export type InterviewMode = 'VIDEO' | 'PHONE' | 'ONSITE';
+export type InterviewStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+export type MeetingProvider = 'GOOGLE_MEET' | 'ZOOM' | 'TEAMS' | 'OTHER';
+
+export interface Interview {
+  id: number;
+  applicationId: number;
+  jobId: number;
+  jobTitle: string;
+  companyName: string;
+  candidateName: string;
+  scheduledAt: string;
+  durationMinutes: number;
+  mode: InterviewMode;
+  provider: MeetingProvider | null;
+  meetingUrl: string | null;
+  location: string | null;
+  status: InterviewStatus;
+  interviewerEmail: string | null;
+  feedback: string | null;
+  rating: number | null;
+}
+
+export interface InterviewRequest {
+  scheduledAt: string;
+  durationMinutes: number;
+  mode: InterviewMode;
+  provider: MeetingProvider | null;
+  meetingUrl: string | null;
+  location: string | null;
+  interviewerId: number | null;
+}
+
+export interface CompanyMember {
+  userId: number;
+  email: string;
+  memberRole: MemberRole;
+  jobTitle: string | null;
+}
+
+// ── application detail pages ───────────────────────────
+export interface TimelineItem {
+  fromStatus: ApplicationStatus | null;
+  toStatus: ApplicationStatus;
+  note: string | null;
+  at: string;
+}
+
+export interface ApplicationDetail {
+  application: Application;
+  timeline: TimelineItem[];
+  assessment: AttemptSummary | null;
+  interviews: Interview[];
+}
+
+export interface AiBreakdown {
+  score: number;
+  skills: number;
+  experience: number;
+  education: number;
+  strengths: string[];
+  gaps: string[];
+  scorer: string;
+}
+
+export interface CandidateView {
+  id: number;
+  fullName: string;
+  email: string;
+  headline: string | null;
+  location: string | null;
+  phone: string | null;
+  bio: string | null;
+  openToWork: boolean;
+  skills: CandidateSkill[];
+  experiences: Experience[];
+  educations: Education[];
+}
+
+export interface EmployerApplicationDetail {
+  application: EmployerApplication;
+  jobId: number;
+  jobTitle: string;
+  jobHasAssessment: boolean;
+  nextStatuses: ApplicationStatus[];
+  aiBreakdown: AiBreakdown | null;
+  candidate: CandidateView;
+  timeline: TimelineItem[];
+  notes: Note[];
+  assessment: AttemptSummary | null;
+  interviews: Interview[];
+}
+
+// ── employer dashboard ─────────────────────────────────
+export interface Dashboard {
+  jobsByStatus: Partial<Record<JobStatus, number>>;
+  applicationsByStatus: Partial<Record<ApplicationStatus, number>>;
+  totalApplications: number;
+  applicationsThisWeek: number;
+  averageAiScore: number | null;
+  interviewsNext7Days: number;
+  testsToGrade: number;
+  topJobs: { jobId: number; title: string; status: JobStatus; applications: number }[];
+  recentApplications: {
+    id: number;
+    jobId: number;
+    candidateName: string;
+    jobTitle: string;
+    status: ApplicationStatus;
+    aiScore: number | null;
+    createdAt: string;
+  }[];
+  upcomingInterviews: Interview[];
+}
+
+// ── admin ──────────────────────────────────────────────
+export interface AdminStats {
+  candidates: number;
+  employers: number;
+  companies: number;
+  companiesToVerify: number;
+  publishedJobs: number;
+  applications: number;
+  interviews: number;
+}
+
+export interface AdminUser {
+  id: number;
+  email: string;
+  role: 'CANDIDATE' | 'EMPLOYER' | 'ADMIN';
+  active: boolean;
+  demo: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
+}
+
+export interface AdminCompany {
+  id: number;
+  name: string;
+  slug: string;
+  industry: string | null;
+  website: string | null;
+  verified: boolean;
+  ownerEmail: string | null;
+  jobCount: number;
+  createdAt: string;
+}
+
+export interface SkillUsage {
+  id: number;
+  name: string;
+  candidates: number;
+  jobs: number;
 }
