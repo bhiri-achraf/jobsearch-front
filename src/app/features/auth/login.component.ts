@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { errorMessage } from '../../core/auth/api-error';
 import { AuthService, homeFor } from '../../core/auth/auth.service';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../core/auth/demo-account';
@@ -9,7 +9,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
 @Component({
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, IconComponent],
+  imports: [ReactiveFormsModule, IconComponent],
   template: `
     <section class="flex flex-col gap-8">
       <div class="flex flex-col gap-2 text-center">
@@ -61,8 +61,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
       </div>
 
       <p class="text-center text-sm text-stone-500">
-        No account yet?
-        <a routerLink="/auth/register" class="link text-brand-700">Create one</a>
+        Sign-up is closed on this demo: pick one of the demo accounts above.
       </p>
     </section>
   `,
@@ -75,8 +74,9 @@ export class LoginComponent {
   readonly returnUrl = input<string>();
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required],
+    // filled with the candidate demo account, so a visitor only clicks "Sign in"
+    email: [DEMO_ACCOUNTS[0].email as string, [Validators.required, Validators.email]],
+    password: [DEMO_PASSWORD as string, Validators.required],
   });
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);

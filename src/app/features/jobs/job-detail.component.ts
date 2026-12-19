@@ -125,7 +125,7 @@ import { ToastService } from '../../shared/ui/toasts.component';
               @default {
                 <a [routerLink]="['/auth/login']" [queryParams]="{ returnUrl: '/jobs/' + j.id }" class="btn-primary">Sign in to apply</a>
                 <p class="text-center text-xs text-stone-500">
-                  New here? <a routerLink="/auth/register/candidate" class="link text-brand-700">Create an account</a>
+                  New here? <a routerLink="/auth/login" class="link text-brand-700">Try the candidate demo account</a>
                 </p>
               }
             }

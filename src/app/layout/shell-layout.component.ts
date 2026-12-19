@@ -76,8 +76,7 @@ interface NavItem {
               </div>
             } @else {
               <a routerLink="/auth/login" class="btn-ghost">Sign in</a>
-              <a routerLink="/auth/register/employer" class="btn-secondary hidden sm:inline-flex">For employers</a>
-              <a routerLink="/auth/register/candidate" class="btn-dark">Sign up</a>
+              <a routerLink="/auth/login" class="btn-dark">Try the demo</a>
             }
           </div>
         </div>

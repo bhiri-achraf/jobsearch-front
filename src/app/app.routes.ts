@@ -23,19 +23,9 @@ export const routes: Routes = [
         title: 'Sign in · Jobsearch',
         loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
       },
-      {
-        path: 'register/candidate',
-        title: 'Create an account · Jobsearch',
-        data: { kind: 'candidate' },
-        loadComponent: () => import('./features/auth/register.component').then((m) => m.RegisterComponent),
-      },
-      {
-        path: 'register/employer',
-        title: 'Hire on Jobsearch',
-        data: { kind: 'employer' },
-        loadComponent: () => import('./features/auth/register.component').then((m) => m.RegisterComponent),
-      },
-      { path: 'register', pathMatch: 'full', redirectTo: 'register/candidate' },
+      // sign-up is closed on the public demo (the backend refuses it too): visitors use a demo account
+      { path: 'register', redirectTo: 'login' },
+      { path: 'register/:kind', redirectTo: 'login' },
       { path: '', pathMatch: 'full', redirectTo: 'login' },
     ],
   },
