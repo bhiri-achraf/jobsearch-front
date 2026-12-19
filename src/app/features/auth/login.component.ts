@@ -1,0 +1,91 @@
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { errorMessage } from '../../core/auth/api-error';
+import { AuthService, homeFor } from '../../core/auth/auth.service';
+
+@Component({
+  selector: 'app-login',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, RouterLink],
+  template: `
+    <section class="flex flex-col gap-8">
+      <div class="flex flex-col gap-2 text-center">
+        <h1 class="text-2xl font-semibold tracking-tight text-stone-900">Welcome back</h1>
+        <p class="text-sm text-stone-500">Log in to find a job or to hire.</p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-5" novalidate>
+        <div class="flex flex-col gap-1.5">
+          <label for="email" class="field-label">Email</label>
+          <input id="email" type="email" formControlName="email" autocomplete="email" placeholder="you@example.com"
+            class="field-input" [attr.aria-invalid]="invalid('email')" />
+          @if (invalid('email')) {
+            <p class="field-error">Enter a valid email address.</p>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="password" class="field-label">Password</label>
+          <input id="password" type="password" formControlName="password" autocomplete="current-password"
+            class="field-input" [attr.aria-invalid]="invalid('password')" />
+          @if (invalid('password')) {
+            <p class="field-error">Enter your password.</p>
+          }
+        </div>
+
+        @if (error()) {
+          <p class="alert-error" role="alert">{{ error() }}</p>
+        }
+
+        <button type="submit" class="btn-primary" [disabled]="loading()">
+          @if (loading()) {
+            <span class="spinner" aria-hidden="true"></span> Signing in…
+          } @else {
+            Sign in
+          }
+        </button>
+      </form>
+
+      <p class="text-center text-sm text-stone-500">
+        No account yet?
+        <a routerLink="/auth/register" class="link text-brand-700">Create one</a>
+      </p>
+    </section>
+  `,
+})
+export class LoginComponent {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  // ?returnUrl=/candidate/applications (roleGuard adds it)
+  readonly returnUrl = input<string>();
+
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', Validators.required],
+  });
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected invalid(name: 'email' | 'password'): boolean {
+    const control = this.form.controls[name];
+    return control.invalid && control.touched;
+  }
+
+  protected submit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
+    this.auth.login(this.form.getRawValue()).subscribe({
+      next: () => this.router.navigateByUrl(this.returnUrl() || homeFor(this.auth.role())),
+      error: (err) => {
+        this.loading.set(false);
+        this.error.set(errorMessage(err));
+      },
+    });
+  }
+}

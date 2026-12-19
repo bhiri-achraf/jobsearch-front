@@ -1,0 +1,291 @@
+@import 'tailwindcss';
+
+/*
+ * Theme tokens. "brand" is teal (drive was violet); neutrals are Tailwind's stone scale.
+ * Use the tokens in templates (bg-brand-600, text-stone-600…), never new hex values.
+ */
+@theme inline {
+  --color-brand-50: var(--color-teal-50);
+  --color-brand-100: var(--color-teal-100);
+  --color-brand-200: var(--color-teal-200);
+  --color-brand-300: var(--color-teal-300);
+  --color-brand-400: var(--color-teal-400);
+  --color-brand-500: var(--color-teal-500);
+  --color-brand-600: var(--color-teal-600);
+  --color-brand-700: var(--color-teal-700);
+  --color-brand-800: var(--color-teal-800);
+  --color-brand-900: var(--color-teal-900);
+
+  --color-ink: var(--color-stone-900);
+}
+
+@theme {
+  /* dropdowns: short and subtle */
+  --animate-pop: pop 140ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
+
+  --animate-fade: fade 180ms ease-out both;
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    @apply bg-stone-50 text-stone-900 antialiased;
+  }
+}
+
+/*
+ * Shared vocabulary: every form and panel looks the same, and a fix happens in one place.
+ * No margins here: a field is <div class="flex flex-col gap-1.5"> label + input + error.
+ */
+@layer components {
+  .field-label {
+    @apply block text-sm font-medium text-stone-800;
+  }
+
+  .field-input {
+    @apply block w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900
+      shadow-xs transition-[border-color,box-shadow] duration-150
+      placeholder:text-stone-400
+      hover:border-stone-400
+      focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15 focus:outline-none
+      aria-invalid:border-red-600 aria-invalid:focus:ring-red-600/15;
+  }
+
+  .field-hint {
+    @apply text-xs text-stone-500;
+  }
+
+  .field-error {
+    @apply text-xs font-medium text-red-700;
+  }
+
+  /* the emerald → teal button of the sign-in screen */
+  .btn-primary {
+    @apply inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg
+      bg-linear-to-r from-emerald-500 to-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm
+      transition-opacity duration-150
+      hover:opacity-90
+      focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:outline-none
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  /* white, bordered: Cancel, Export, filters… */
+  .btn-secondary {
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg
+      border border-stone-200 bg-white px-3.5 py-2 text-sm font-medium text-stone-800 shadow-xs
+      transition-colors duration-150
+      hover:border-stone-300 hover:bg-stone-50
+      focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:outline-none
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* white panel that groups content (table, form section) */
+  .card {
+    @apply rounded-xl border border-stone-200 bg-white shadow-xs;
+  }
+
+  .link {
+    @apply rounded-sm font-medium text-stone-900 underline-offset-4
+      hover:underline
+      focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:outline-none;
+  }
+
+  .alert-error {
+    @apply flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800;
+  }
+
+  .alert-info {
+    @apply flex items-start gap-2.5 rounded-lg border border-brand-200 bg-brand-50 px-3.5 py-3 text-sm text-brand-800;
+  }
+
+  .alert-success {
+    @apply flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-800;
+  }
+
+  /* square icon-only button: always give it an aria-label */
+  .icon-btn {
+    @apply inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-stone-600
+      transition-colors duration-150
+      hover:bg-stone-100 hover:text-stone-900
+      focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none;
+  }
+
+  /* floating panel under its trigger (the parent must be `relative`) */
+  .dropdown {
+    @apply absolute top-full right-0 z-30 mt-2 origin-top-right rounded-xl border border-stone-200 bg-white
+      shadow-lg shadow-stone-900/10
+      motion-safe:animate-pop;
+  }
+
+  .menu-item {
+    @apply flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-stone-700
+      transition-colors duration-150
+      hover:bg-stone-100 hover:text-stone-900
+      focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none;
+  }
+
+  /* page actions: Publish, Save… (the black button of the product form) */
+  .btn-dark {
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-ink px-3.5 py-2
+      text-sm font-semibold text-white shadow-xs
+      transition-colors duration-150
+      hover:bg-stone-700
+      focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:outline-none
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  /* no border: Discard, Cancel */
+  .btn-ghost {
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 py-2
+      text-sm font-medium text-stone-700
+      transition-colors duration-150
+      hover:bg-stone-100 hover:text-stone-900
+      focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none;
+  }
+
+  /* on/off switch: <input type="checkbox" role="switch" class="switch"> */
+  .switch {
+    @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-stone-300
+      transition-colors duration-150
+      before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm
+      before:transition-transform before:duration-150
+      checked:bg-ink checked:before:translate-x-5
+      focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:outline-none
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* bordered list of switches: <div class="option-list"><label class="option-row">… */
+  .option-list {
+    @apply flex flex-col divide-y divide-stone-200 rounded-lg border border-stone-200;
+  }
+
+  .option-row {
+    @apply flex cursor-pointer flex-row items-center justify-between gap-4 px-4 py-3;
+  }
+
+  /* small removable pill: tags, attribute values */
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5
+      text-xs font-medium text-stone-700;
+  }
+
+  .chip-remove {
+    @apply inline-flex size-4 cursor-pointer items-center justify-center rounded-sm text-stone-500
+      hover:bg-stone-200 hover:text-stone-900;
+  }
+
+  /* an input with a fixed text in front (TND, %): <div class="input-group"><span>TND</span><input></div> */
+  .input-group {
+    @apply flex flex-row items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 shadow-xs
+      transition-[border-color,box-shadow] duration-150
+      focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-600/15
+      has-aria-invalid:border-red-600;
+  }
+
+  .input-group > span {
+    @apply text-sm text-stone-500;
+  }
+
+  .input-group > input {
+    @apply min-w-0 flex-1 bg-transparent py-2.5 text-sm text-stone-900 outline-none placeholder:text-stone-400;
+  }
+
+  /* the small selects above a table and in its footer */
+  .filter-select {
+    @apply cursor-pointer rounded-lg border border-stone-300 bg-white py-2 pr-8 pl-3 text-sm text-stone-900 shadow-xs
+      transition-[border-color,box-shadow] duration-150
+      hover:border-stone-400
+      focus-visible:border-brand-600 focus-visible:ring-4 focus-visible:ring-brand-600/15 focus-visible:outline-none;
+  }
+
+  /* list tables: <table class="data-table"> inside a .card */
+  .data-table {
+    @apply w-full text-left text-sm;
+  }
+
+  .data-table th {
+    @apply bg-stone-50 px-4 py-2.5 text-xs font-medium whitespace-nowrap text-stone-500;
+  }
+
+  .data-table td {
+    @apply px-4 py-3 align-middle text-stone-700;
+  }
+
+  .data-table tbody tr {
+    @apply border-t border-stone-200 transition-colors hover:bg-stone-50/70;
+  }
+
+  /* small status pill: <span class="badge badge-green">Active</span> */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+
+  .badge-green {
+    @apply bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20;
+  }
+
+  .badge-amber {
+    @apply bg-amber-50 text-amber-800 ring-1 ring-amber-600/20;
+  }
+
+  .badge-red {
+    @apply bg-red-50 text-red-700 ring-1 ring-red-600/20;
+  }
+
+  .badge-stone {
+    @apply bg-stone-100 text-stone-600 ring-1 ring-stone-500/20;
+  }
+
+  .badge-brand {
+    @apply bg-brand-50 text-brand-700 ring-1 ring-brand-600/20;
+  }
+
+  /* red, for the confirm button of a delete */
+  .btn-danger {
+    @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-red-600 px-3.5 py-2
+      text-sm font-semibold text-white shadow-xs
+      transition-colors duration-150
+      hover:bg-red-700
+      focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 focus-visible:outline-none
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  /* sidebar menu (admin layout) */
+  /* a sidebar link, or the button of a group */
+  .nav-link {
+    @apply flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-stone-600
+      transition-colors duration-150
+      hover:bg-stone-100 hover:text-stone-900
+      focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none;
+  }
+
+  .nav-link.is-active {
+    @apply bg-stone-100 text-stone-900;
+  }
+
+  /* a link inside an open group */
+  .sub-link {
+    @apply flex min-h-9 items-center rounded-md px-3 text-sm text-stone-600
+      transition-colors duration-150
+      hover:bg-stone-100 hover:text-stone-900
+      focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none;
+  }
+
+  .sub-link.is-active {
+    @apply bg-stone-100 font-medium text-stone-900;
+  }
+
+  .spinner {
+    @apply size-4 animate-spin rounded-full border-2 border-white/40 border-t-white;
+  }
+}
