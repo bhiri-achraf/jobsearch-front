@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ToastService } from '../../shared/ui/toasts.component';
 import { AttemptComponent } from './attempt.component';
 
 const URL = '/api/me/attempts/1';
@@ -128,5 +129,72 @@ describe('taking a test', () => {
     await wait(1_000);
     http.expectOne(`${URL}/submit`).flush(ATTEMPT);
     http.match(URL).forEach((call) => call.flush({ ...ATTEMPT, status: 'SUBMITTED' }));
+  });
+
+  describe('on a slow or broken connection', () => {
+    const type = (text: string) => {
+      const box = page().querySelector('textarea')!;
+      box.value = text;
+      box.dispatchEvent(new Event('input'));
+    };
+    const clickSubmit = async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      [...page().querySelectorAll('button')]
+        .find((button) => button.textContent!.trim() === 'Submit the test')!
+        .click();
+      await wait(0);
+    };
+    const failed = { status: 503, statusText: 'Down' };
+    const lastToast = () => TestBed.inject(ToastService).toasts().at(-1)!.text;
+
+    it('waits for a slow save, and only then submits', async () => {
+      type('My answer');
+      await clickSubmit();
+      const save = http.expectOne(`${URL}/answers/12`);
+      await wait(5_000);
+      http.expectNone(`${URL}/submit`);
+      expect(page().querySelector('textarea')!.disabled).toBe(true); // nothing new meanwhile
+
+      save.flush(null);
+      await wait(0);
+      http.expectOne(`${URL}/submit`).flush(ATTEMPT);
+      await wait(0);
+      http.expectOne(URL).flush({ ...ATTEMPT, status: 'SUBMITTED' });
+    });
+
+    it('does not submit when an answer cannot be saved, and tries it again the next time', async () => {
+      type('My answer');
+      await clickSubmit();
+      http.expectOne(`${URL}/answers/12`).flush(null, failed);
+      await wait(0);
+      http.expectNone(`${URL}/submit`);
+      expect(lastToast()).toContain('Not submitted');
+      expect(page().querySelector('textarea')!.disabled).toBe(false);
+
+      await clickSubmit();
+      const again = http.expectOne(`${URL}/answers/12`);
+      expect(again.request.body).toEqual({ textAnswer: 'My answer' });
+      again.flush(null);
+      await wait(0);
+      http.expectOne(`${URL}/submit`);
+    });
+
+    it('does not wait forever', async () => {
+      type('My answer');
+      await clickSubmit();
+      http.expectOne(`${URL}/answers/12`); // the server never answers
+      await wait(10_000);
+      http.expectNone(`${URL}/submit`);
+      expect(lastToast()).toContain('Not submitted');
+    });
+
+    it('submits what is saved when the time is up, even if the last answer fails', async () => {
+      await wait(118_900);
+      type('Almost late');
+      await wait(700);
+      http.expectOne(`${URL}/answers/12`).flush(null, failed);
+      await wait(0);
+      http.expectOne(`${URL}/submit`);
+    });
   });
 });

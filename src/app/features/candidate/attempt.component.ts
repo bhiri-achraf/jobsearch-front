@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { CandidateApi } from '../../core/api/api.service';
 import { QUESTION_TYPES } from '../../core/api/labels';
 import { CandidateAttempt } from '../../core/api/models';
@@ -9,6 +10,9 @@ import { IconComponent } from '../../shared/icon/icon.component';
 import { ToastService } from '../../shared/ui/toasts.component';
 
 type SaveState = 'saving' | 'saved' | 'error';
+
+// before a submit, how long we wait for answers that are still being saved
+const MAX_WAIT = 10_000;
 
 // /candidate/attempts/:id — taking the test.
 // The deadline belongs to the server: the countdown uses the server's clock (serverNow), not the PC's.
@@ -69,7 +73,7 @@ type SaveState = 'saving' | 'saved' | 'error';
                     <label class="flex cursor-pointer flex-row items-center gap-3 rounded-lg border px-4 py-3 text-sm transition-colors hover:bg-stone-50"
                       [class]="isPicked(q.id, o.id) ? 'border-brand-600 bg-brand-50' : 'border-stone-200'">
                       <input [type]="q.type === 'SINGLE_CHOICE' ? 'radio' : 'checkbox'" [name]="'q' + q.id" class="accent-brand-600"
-                        [checked]="isPicked(q.id, o.id)" (change)="pick(q.id, o.id, q.type === 'SINGLE_CHOICE')" />
+                        [checked]="isPicked(q.id, o.id)" [disabled]="submitting()" (change)="pick(q.id, o.id, q.type === 'SINGLE_CHOICE')" />
                       {{ o.label }}
                     </label>
                   }
@@ -77,7 +81,7 @@ type SaveState = 'saving' | 'saved' | 'error';
               } @else {
                 <textarea rows="6" class="field-input" [class.font-mono]="q.type === 'CODING'" maxlength="20000"
                   [placeholder]="q.type === 'CODING' ? 'Your code (' + (q.codeLanguage || 'any language') + ')' : 'Your answer'"
-                  [value]="textOf(q.id)" (input)="type(q.id, $any($event.target).value)" (blur)="flush(q.id)"></textarea>
+                  [value]="textOf(q.id)" [disabled]="submitting()" (input)="type(q.id, $any($event.target).value)" (blur)="flush(q.id)"></textarea>
               }
 
               <span class="text-[11px]" [class]="saveState()[q.id] === 'error' ? 'text-red-600' : 'text-stone-400'">
@@ -116,6 +120,7 @@ export class AttemptComponent {
   protected readonly saveState = signal<Record<number, SaveState>>({});
   protected readonly submitting = signal(false);
   private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
+  private readonly saves = new Set<Promise<void>>();   // the answers on their way to the server
 
   // the server's clock: now = Date.now() + offset
   private offset = 0;
@@ -191,33 +196,52 @@ export class AttemptComponent {
 
   private save(qid: number, body: { optionIds?: number[]; textAnswer?: string }): void {
     this.saveState.update((s) => ({ ...s, [qid]: 'saving' }));
-    this.api.saveAnswer(Number(this.id()), qid, body).subscribe({
-      next: () => this.saveState.update((s) => ({ ...s, [qid]: 'saved' })),
-      error: (err) => {
-        this.saveState.update((s) => ({ ...s, [qid]: 'error' }));
+    const save = firstValueFrom(this.api.saveAnswer(Number(this.id()), qid, body))
+      .then(() => this.saveState.update((s) => ({ ...s, [qid]: 'saved' as const })))
+      .catch((err) => {
+        this.saveState.update((s) => ({ ...s, [qid]: 'error' as const }));
         this.toasts.error(err);
-      },
-    });
+      })
+      .finally(() => this.saves.delete(save));
+    this.saves.add(save);
   }
 
-  protected submit(timeUp: boolean): void {
+  // true when every answer is on the server. After a submit it refuses them, so this comes first.
+  private async saveEverything(): Promise<boolean> {
+    // text still waiting for its debounce
+    [...this.timers.keys()].forEach((qid) => this.flush(qid));
+    // answers that failed before: one more try
+    for (const q of this.attempt.value()?.questions ?? []) {
+      if (this.saveState()[q.id] === 'error') {
+        const choice = q.type === 'SINGLE_CHOICE' || q.type === 'MULTIPLE_CHOICE';
+        this.save(q.id, choice ? { optionIds: this.choices()[q.id] ?? [] } : { textAnswer: this.textOf(q.id) });
+      }
+    }
+    await Promise.race([Promise.all(this.saves), new Promise((done) => setTimeout(done, MAX_WAIT))]);
+    return Object.values(this.saveState()).every((state) => state === 'saved');
+  }
+
+  protected async submit(timeUp: boolean): Promise<void> {
     if (!timeUp && !confirm('Submit the test? You can\'t change your answers after.')) return;
     this.submitting.set(true);
-    // text answers still waiting for their debounce go first
-    [...this.timers.keys()].forEach((qid) => this.flush(qid));
-    setTimeout(() => {
-      this.api.submitAttempt(Number(this.id())).subscribe({
-        next: () => {
-          this.toasts.success(timeUp ? 'Time is up: your test was submitted' : 'Test submitted');
-          this.attempt.reload();
-          this.submitting.set(false);
-        },
-        error: (err) => {
-          this.submitting.set(false);
-          this.toasts.error(err);
-          this.attempt.reload();
-        },
-      });
-    }, 400);
+    const saved = await this.saveEverything();
+    // when the time is up there is no second chance: what is saved counts
+    if (!saved && !timeUp) {
+      this.submitting.set(false);
+      this.toasts.error('Not submitted: some answers are not saved yet. Check your connection and try again.');
+      return;
+    }
+    this.api.submitAttempt(Number(this.id())).subscribe({
+      next: () => {
+        this.toasts.success(timeUp ? 'Time is up: your test was submitted' : 'Test submitted');
+        this.attempt.reload();
+        this.submitting.set(false);
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.toasts.error(err);
+        this.attempt.reload();
+      },
+    });
   }
 }
