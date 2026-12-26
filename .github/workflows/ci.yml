@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22' # same as the server
+          cache: npm
+      - run: npm ci
+      # no tests in this project yet: add "- run: npm test" here with the first one
+      - run: npm run build
