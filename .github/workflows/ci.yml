@@ -17,5 +17,5 @@ jobs:
           node-version: '22' # same as the server
           cache: npm
       - run: npm ci
-      # no tests in this project yet: add "- run: npm test" here with the first one
+      - run: npm test
       - run: npm run build
